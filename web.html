@@ -1,0 +1,1840 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VidVault — Nền tảng chia sẻ video</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0a0b0f;
+        --surface: #13151c;
+        --surface2: #1c1f2a;
+        --border: rgba(255, 255, 255, 0.07);
+        --accent: #e8ff47;
+        --accent2: #ff6b35;
+        --accent3: #7b5ef8;
+        --text: #f0f1f5;
+        --muted: #6b7080;
+        --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      /* Noise overlay */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 9999;
+        opacity: 0.4;
+      }
+
+      /* ---- NAVBAR ---- */
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 40px;
+        height: 64px;
+        background: rgba(10, 11, 15, 0.85);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+      }
+      .logo {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 1.4rem;
+        letter-spacing: -0.03em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo-dot {
+        color: var(--accent);
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .nav-links a {
+        color: var(--muted);
+        text-decoration: none;
+        padding: 6px 14px;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 400;
+        transition:
+          color 0.2s,
+          background 0.2s;
+      }
+      .nav-links a:hover {
+        color: var(--text);
+        background: var(--surface2);
+      }
+      .nav-btn {
+        background: var(--accent);
+        color: #0a0b0f;
+        border: none;
+        border-radius: 10px;
+        padding: 8px 20px;
+        font-size: 0.875rem;
+        font-family: "DM Sans", sans-serif;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+      }
+      .nav-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 20px rgba(232, 255, 71, 0.35);
+      }
+      .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .avatar-nav {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent3), var(--accent2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 2px solid var(--border);
+      }
+
+      /* ---- HERO ---- */
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 100px 40px 60px;
+        position: relative;
+        overflow: hidden;
+      }
+      .hero-bg {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .hero-blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(100px);
+        opacity: 0.12;
+      }
+      .blob1 {
+        width: 600px;
+        height: 600px;
+        background: var(--accent3);
+        top: -100px;
+        right: -100px;
+        animation: drift1 12s ease-in-out infinite;
+      }
+      .blob2 {
+        width: 400px;
+        height: 400px;
+        background: var(--accent2);
+        bottom: 0;
+        left: -80px;
+        animation: drift2 15s ease-in-out infinite;
+      }
+      .blob3 {
+        width: 300px;
+        height: 300px;
+        background: var(--accent);
+        top: 40%;
+        left: 40%;
+        animation: drift1 9s ease-in-out infinite reverse;
+      }
+
+      @keyframes drift1 {
+        0%,
+        100% {
+          transform: translate(0, 0) scale(1);
+        }
+        50% {
+          transform: translate(-30px, 20px) scale(1.05);
+        }
+      }
+      @keyframes drift2 {
+        0%,
+        100% {
+          transform: translate(0, 0) scale(1);
+        }
+        50% {
+          transform: translate(20px, -30px) scale(1.08);
+        }
+      }
+
+      .hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(232, 255, 71, 0.1);
+        border: 1px solid rgba(232, 255, 71, 0.25);
+        color: var(--accent);
+        padding: 6px 14px;
+        border-radius: 100px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 28px;
+        width: fit-content;
+        animation: fadeUp 0.7s ease both;
+      }
+      .hero-tag::before {
+        content: "●";
+        font-size: 0.5rem;
+      }
+
+      h1 {
+        font-family: "Syne", sans-serif;
+        font-size: clamp(2.5rem, 6vw, 5rem);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+        max-width: 700px;
+        animation: fadeUp 0.7s 0.1s ease both;
+      }
+      h1 em {
+        font-style: normal;
+        color: var(--accent);
+      }
+
+      .hero-sub {
+        color: var(--muted);
+        font-size: 1.05rem;
+        line-height: 1.7;
+        max-width: 520px;
+        margin-top: 20px;
+        animation: fadeUp 0.7s 0.2s ease both;
+      }
+
+      .hero-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 36px;
+        animation: fadeUp 0.7s 0.3s ease both;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #0a0b0f;
+        border: none;
+        border-radius: 12px;
+        padding: 14px 28px;
+        font-family: "DM Sans", sans-serif;
+        font-weight: 500;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(232, 255, 71, 0.4);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 28px;
+        font-family: "DM Sans", sans-serif;
+        font-weight: 400;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-ghost:hover {
+        background: var(--surface2);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      .hero-stats {
+        display: flex;
+        gap: 40px;
+        margin-top: 60px;
+        animation: fadeUp 0.7s 0.4s ease both;
+      }
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .stat-num {
+        font-family: "Syne", sans-serif;
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .stat-label {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ---- SEARCH BAR ---- */
+      .search-section {
+        padding: 0 40px 60px;
+        animation: fadeUp 0.7s 0.5s ease both;
+      }
+      .search-bar {
+        max-width: 700px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 10px 10px 20px;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .search-bar:focus-within {
+        border-color: rgba(232, 255, 71, 0.4);
+        box-shadow: 0 0 0 4px rgba(232, 255, 71, 0.07);
+      }
+      .search-bar input {
+        flex: 1;
+        background: none;
+        border: none;
+        outline: none;
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.95rem;
+      }
+      .search-bar input::placeholder {
+        color: var(--muted);
+      }
+      .search-bar button {
+        background: var(--accent);
+        color: #0a0b0f;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-family: "DM Sans", sans-serif;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .search-tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .search-tag {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        padding: 4px 12px;
+        border-radius: 100px;
+        font-size: 0.78rem;
+        cursor: pointer;
+        transition:
+          color 0.2s,
+          border-color 0.2s;
+      }
+      .search-tag:hover {
+        color: var(--text);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      /* ---- MAIN LAYOUT ---- */
+      .main-layout {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        gap: 0;
+        min-height: 100vh;
+      }
+
+      /* ---- SIDEBAR ---- */
+      .sidebar {
+        position: sticky;
+        top: 64px;
+        height: calc(100vh - 64px);
+        overflow-y: auto;
+        padding: 28px 20px;
+        border-right: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      .sidebar::-webkit-scrollbar {
+        width: 4px;
+      }
+      .sidebar::-webkit-scrollbar-thumb {
+        background: var(--surface2);
+        border-radius: 2px;
+      }
+
+      .sidebar-section-title {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 8px;
+      }
+      .sidebar-menu {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sidebar-menu li a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+      }
+      .sidebar-menu li a:hover,
+      .sidebar-menu li a.active {
+        background: var(--surface2);
+        color: var(--text);
+      }
+      .sidebar-menu li a.active {
+        color: var(--accent);
+      }
+      .sidebar-icon {
+        font-size: 1rem;
+        width: 18px;
+        text-align: center;
+      }
+      .sidebar-badge {
+        margin-left: auto;
+        background: var(--accent3);
+        color: white;
+        font-size: 0.65rem;
+        padding: 2px 7px;
+        border-radius: 100px;
+        font-weight: 500;
+      }
+
+      .sidebar-channels {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .channel-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .channel-item:hover {
+        background: var(--surface2);
+      }
+      .channel-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+      .channel-info {
+        display: flex;
+        flex-direction: column;
+      }
+      .channel-name {
+        font-size: 0.82rem;
+        color: var(--text);
+      }
+      .channel-subs {
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      /* ---- CONTENT AREA ---- */
+      .content {
+        padding: 32px 40px;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .section-title {
+        font-family: "Syne", sans-serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .section-link {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .section-link:hover {
+        text-decoration: underline;
+      }
+
+      /* ---- FILTER TABS ---- */
+      .filter-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 28px;
+        flex-wrap: wrap;
+      }
+      .filter-tab {
+        padding: 7px 16px;
+        border-radius: 100px;
+        border: 1px solid var(--border);
+        background: none;
+        color: var(--muted);
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.82rem;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .filter-tab:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+        color: var(--text);
+      }
+      .filter-tab.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #0a0b0f;
+        font-weight: 500;
+      }
+
+      /* ---- VIDEO GRID ---- */
+      .video-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 48px;
+      }
+
+      .video-card {
+        background: var(--surface);
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          border-color 0.2s,
+          box-shadow 0.2s;
+        animation: fadeUp 0.5s ease both;
+      }
+      .video-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(255, 255, 255, 0.15);
+        box-shadow: var(--card-shadow);
+      }
+      .video-thumb {
+        position: relative;
+        aspect-ratio: 16/9;
+        overflow: hidden;
+      }
+      .video-thumb-inner {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        transition: transform 0.3s;
+      }
+      .video-card:hover .video-thumb-inner {
+        transform: scale(1.05);
+      }
+      .thumb-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: all 0.2s;
+      }
+      .video-card:hover .thumb-overlay {
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 1;
+      }
+      .play-btn {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+      }
+      .video-duration {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        font-size: 0.72rem;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-weight: 500;
+      }
+      .video-quality-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: var(--accent);
+        color: #0a0b0f;
+        font-size: 0.65rem;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+
+      .video-meta {
+        padding: 14px 16px 16px;
+      }
+      .video-title {
+        font-size: 0.9rem;
+        font-weight: 500;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+      .video-info {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .video-uploader {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .uploader-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.65rem;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+      .uploader-name {
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .video-stats {
+        font-size: 0.72rem;
+        color: var(--muted);
+        text-align: right;
+      }
+      .video-views {
+        font-weight: 500;
+      }
+
+      .video-actions {
+        display: flex;
+        gap: 6px;
+        padding: 0 16px 14px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        margin-top: 4px;
+      }
+      .vid-action-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px;
+        border-radius: 8px;
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .vid-action-btn:hover {
+        background: var(--surface2);
+        color: var(--text);
+      }
+
+      /* ---- UPLOAD ZONE ---- */
+      .upload-zone-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 32px;
+        margin-bottom: 40px;
+      }
+      .upload-zone-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 24px;
+      }
+      .upload-dropzone {
+        border: 2px dashed rgba(232, 255, 71, 0.25);
+        border-radius: 16px;
+        padding: 48px 24px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        background: rgba(232, 255, 71, 0.02);
+      }
+      .upload-dropzone:hover,
+      .upload-dropzone.drag-over {
+        border-color: rgba(232, 255, 71, 0.6);
+        background: rgba(232, 255, 71, 0.06);
+      }
+      .upload-icon {
+        font-size: 2.5rem;
+        margin-bottom: 12px;
+      }
+      .upload-text {
+        font-size: 0.95rem;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .upload-text strong {
+        color: var(--text);
+      }
+      .upload-formats {
+        font-size: 0.75rem;
+        color: var(--muted);
+        opacity: 0.7;
+      }
+      #fileInput {
+        display: none;
+      }
+      .upload-progress-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .upload-item {
+        background: var(--surface2);
+        border-radius: 12px;
+        padding: 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .upload-item-icon {
+        font-size: 1.4rem;
+        flex-shrink: 0;
+      }
+      .upload-item-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .upload-item-name {
+        font-size: 0.85rem;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .upload-item-size {
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+      .upload-item-status {
+        font-size: 0.72rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .progress-bar-wrap {
+        height: 4px;
+        background: var(--bg);
+        border-radius: 2px;
+        margin-top: 8px;
+        overflow: hidden;
+      }
+      .progress-bar {
+        height: 100%;
+        border-radius: 2px;
+        background: var(--accent);
+        transition: width 0.3s ease;
+      }
+      .status-done {
+        color: #4ade80;
+      }
+      .status-uploading {
+        color: var(--accent);
+      }
+      .status-error {
+        color: #f87171;
+      }
+
+      /* ---- FEATURED / HERO VIDEO ---- */
+      .featured-video {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        margin-bottom: 40px;
+        display: grid;
+        grid-template-columns: 1fr 320px;
+      }
+      .featured-thumb {
+        aspect-ratio: 16/9;
+        background: linear-gradient(135deg, #1a1040, #0d1a30, #15102a);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 5rem;
+        position: relative;
+        overflow: hidden;
+      }
+      .featured-thumb::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to right, transparent 70%, var(--surface));
+      }
+      .featured-play {
+        position: absolute;
+        z-index: 1;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #0a0b0f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        cursor: pointer;
+        box-shadow: 0 0 40px rgba(232, 255, 71, 0.5);
+        transition: transform 0.2s;
+      }
+      .featured-play:hover {
+        transform: scale(1.08);
+      }
+      .featured-info {
+        padding: 28px 24px;
+        display: flex;
+        flex-direction: column;
+      }
+      .featured-tag {
+        display: inline-block;
+        background: rgba(123, 94, 248, 0.15);
+        color: var(--accent3);
+        border: 1px solid rgba(123, 94, 248, 0.3);
+        padding: 4px 12px;
+        border-radius: 100px;
+        font-size: 0.72rem;
+        font-weight: 500;
+        margin-bottom: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        width: fit-content;
+      }
+      .featured-title {
+        font-family: "Syne", sans-serif;
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.3;
+        margin-bottom: 12px;
+      }
+      .featured-desc {
+        font-size: 0.82rem;
+        color: var(--muted);
+        line-height: 1.6;
+        flex: 1;
+      }
+      .featured-footer {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .featured-uploader {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .featured-uploader-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent3), var(--accent2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+      .featured-uploader-name {
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+      .featured-uploader-subs {
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+      .featured-stats {
+        display: flex;
+        gap: 16px;
+      }
+      .fstat {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+
+      /* ---- MODAL ---- */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+      }
+      .modal-overlay.open {
+        opacity: 1;
+        pointer-events: all;
+      }
+      .modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        max-width: 480px;
+        width: 90%;
+        padding: 32px;
+        transform: translateY(20px);
+        transition: transform 0.2s;
+      }
+      .modal-overlay.open .modal {
+        transform: translateY(0);
+      }
+      .modal-title {
+        font-family: "Syne", sans-serif;
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 20px;
+      }
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 16px;
+      }
+      .form-label {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .form-input,
+      .form-textarea,
+      .form-select {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.875rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .form-input:focus,
+      .form-textarea:focus,
+      .form-select:focus {
+        border-color: rgba(232, 255, 71, 0.4);
+      }
+      .form-textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+      .form-select {
+        appearance: none;
+        cursor: pointer;
+      }
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .modal-footer {
+        display: flex;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      .btn-cancel {
+        flex: 1;
+        padding: 11px;
+        border-radius: 10px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-family: "DM Sans", sans-serif;
+        cursor: pointer;
+        transition: color 0.2s;
+      }
+      .btn-cancel:hover {
+        color: var(--text);
+      }
+      .btn-submit {
+        flex: 2;
+        padding: 11px;
+        border-radius: 10px;
+        background: var(--accent);
+        border: none;
+        color: #0a0b0f;
+        font-family: "DM Sans", sans-serif;
+        font-weight: 500;
+        cursor: pointer;
+        transition: box-shadow 0.2s;
+      }
+      .btn-submit:hover {
+        box-shadow: 0 4px 20px rgba(232, 255, 71, 0.4);
+      }
+
+      /* ---- TOAST ---- */
+      .toast-container {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .toast {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.85rem;
+        min-width: 260px;
+        animation: toastIn 0.3s ease;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+      .toast.success {
+        border-color: rgba(74, 222, 128, 0.3);
+      }
+      .toast.error {
+        border-color: rgba(248, 113, 113, 0.3);
+      }
+      .toast-icon {
+        font-size: 1rem;
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      /* ---- SCROLLBAR ---- */
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--bg);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--surface2);
+        border-radius: 3px;
+      }
+
+      /* ---- RESPONSIVE ---- */
+      @media (max-width: 900px) {
+        .main-layout {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          display: none;
+        }
+        .featured-video {
+          grid-template-columns: 1fr;
+        }
+        .featured-thumb::after {
+          background: linear-gradient(to top, var(--surface), transparent);
+        }
+        nav {
+          padding: 0 20px;
+        }
+        .hero {
+          padding: 100px 20px 40px;
+        }
+        .search-section {
+          padding: 0 20px 40px;
+        }
+        .content {
+          padding: 24px 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- NAVBAR -->
+    <nav>
+      <div class="logo">Vid<span class="logo-dot">●</span>Vault</div>
+      <div class="nav-links">
+        <a href="#" class="active">Khám phá</a>
+        <a href="#">Thịnh hành</a>
+        <a href="#">Danh mục</a>
+        <a href="#">Trực tiếp</a>
+      </div>
+      <div class="nav-right">
+        <button class="nav-btn" onclick="openModal()">⬆ Tải lên</button>
+        <div class="avatar-nav">NT</div>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-bg">
+        <div class="hero-blob blob1"></div>
+        <div class="hero-blob blob2"></div>
+        <div class="hero-blob blob3"></div>
+      </div>
+      <div class="hero-tag">🔥 Nền tảng video thế hệ mới</div>
+      <h1>Lưu trữ & chia sẻ<br />video <em>không giới hạn</em></h1>
+      <p class="hero-sub">
+        Tải lên, quản lý và phân phối nội dung video của bạn với chất lượng cao
+        nhất. Không quảng cáo, không giới hạn dung lượng.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="openModal()">
+          ⬆ Bắt đầu tải lên
+        </button>
+        <button class="btn-ghost" onclick="scrollToContent()">
+          ▶ Khám phá video
+        </button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <span class="stat-num" id="counter1">0</span>
+          <span class="stat-label">Video đã tải lên</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num" id="counter2">0</span>
+          <span class="stat-label">Người dùng</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num" id="counter3">0</span>
+          <span class="stat-label">TB lượt xem / ngày</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="search-section" id="content">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input
+          type="text"
+          placeholder="Tìm kiếm video, kênh, người dùng..."
+          id="searchInput"
+        />
+        <button onclick="doSearch()">Tìm kiếm</button>
+      </div>
+      <div class="search-tags">
+        <span class="search-tag" onclick="filterByTag(this)">🎬 Phim ngắn</span>
+        <span class="search-tag" onclick="filterByTag(this)">🎮 Gaming</span>
+        <span class="search-tag" onclick="filterByTag(this)">🎵 Âm nhạc</span>
+        <span class="search-tag" onclick="filterByTag(this)">📚 Giáo dục</span>
+        <span class="search-tag" onclick="filterByTag(this)">🏋️ Thể thao</span>
+        <span class="search-tag" onclick="filterByTag(this)">🍳 Ẩm thực</span>
+        <span class="search-tag" onclick="filterByTag(this)">✈️ Du lịch</span>
+        <span class="search-tag" onclick="filterByTag(this)">💻 Công nghệ</span>
+      </div>
+    </section>
+
+    <!-- MAIN LAYOUT -->
+    <div class="main-layout">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div>
+          <div class="sidebar-section-title">Menu chính</div>
+          <ul class="sidebar-menu">
+            <li>
+              <a href="#" class="active"
+                ><span class="sidebar-icon">🏠</span> Trang chủ</a
+              >
+            </li>
+            <li>
+              <a href="#"
+                ><span class="sidebar-icon">🔥</span> Thịnh hành
+                <span class="sidebar-badge">Hot</span></a
+              >
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">⏰</span> Gần đây</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">❤️</span> Yêu thích</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">📋</span> Playlist</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">🕒</span> Xem lại sau</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">📊</span> Thống kê</a>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <div class="sidebar-section-title">Kênh đang theo dõi</div>
+          <div class="sidebar-channels">
+            <div class="channel-item">
+              <div
+                class="channel-avatar"
+                style="background: linear-gradient(135deg, #7b5ef8, #e8ff47)"
+              >
+                TN
+              </div>
+              <div class="channel-info">
+                <span class="channel-name">TechNow VN</span>
+                <span class="channel-subs">128K theo dõi</span>
+              </div>
+            </div>
+            <div class="channel-item">
+              <div
+                class="channel-avatar"
+                style="background: linear-gradient(135deg, #ff6b35, #f7c59f)"
+              >
+                GV
+              </div>
+              <div class="channel-info">
+                <span class="channel-name">GameVerse</span>
+                <span class="channel-subs">87K theo dõi</span>
+              </div>
+            </div>
+            <div class="channel-item">
+              <div
+                class="channel-avatar"
+                style="background: linear-gradient(135deg, #06d6a0, #118ab2)"
+              >
+                AM
+              </div>
+              <div class="channel-info">
+                <span class="channel-name">Ẩm Mực Studio</span>
+                <span class="channel-subs">45K theo dõi</span>
+              </div>
+            </div>
+            <div class="channel-item">
+              <div
+                class="channel-avatar"
+                style="background: linear-gradient(135deg, #ef233c, #b5179e)"
+              >
+                DL
+              </div>
+              <div class="channel-info">
+                <span class="channel-name">Du Lịch Khắp Nơi</span>
+                <span class="channel-subs">210K theo dõi</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sidebar-section-title">Danh mục</div>
+          <ul class="sidebar-menu">
+            <li>
+              <a href="#"><span class="sidebar-icon">🎬</span> Phim & TV</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">🎮</span> Gaming</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">🎵</span> Âm nhạc</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">📚</span> Giáo dục</a>
+            </li>
+            <li>
+              <a href="#"><span class="sidebar-icon">🌿</span> Thiên nhiên</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- CONTENT -->
+      <main class="content">
+        <!-- UPLOAD ZONE -->
+        <div class="upload-zone-section">
+          <div class="upload-zone-header">
+            <div>
+              <div class="section-title">⬆ Tải lên video</div>
+              <div
+                style="color: var(--muted); font-size: 0.82rem; margin-top: 4px"
+              >
+                Hỗ trợ MP4, MOV, AVI, MKV — tối đa 10GB mỗi file
+              </div>
+            </div>
+            <button
+              class="btn-primary"
+              onclick="document.getElementById('fileInput').click()"
+            >
+              Chọn file
+            </button>
+            <input
+              type="file"
+              id="fileInput"
+              accept="video/*"
+              multiple
+              onchange="handleFiles(this.files)"
+            />
+          </div>
+          <div
+            class="upload-dropzone"
+            id="dropzone"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event)"
+            onclick="document.getElementById('fileInput').click()"
+          >
+            <div class="upload-icon">🎬</div>
+            <div class="upload-text">
+              <strong>Kéo & thả video vào đây</strong> hoặc nhấp để chọn
+            </div>
+            <div class="upload-formats">
+              MP4 · MOV · AVI · MKV · WEBM · FLV · WMV
+            </div>
+          </div>
+          <div class="upload-progress-list" id="uploadList"></div>
+        </div>
+
+        <!-- FEATURED VIDEO -->
+        <div class="featured-video">
+          <div class="featured-thumb">
+            🌌
+            <div
+              class="featured-play"
+              onclick="showToast('Đang phát video...', 'success')"
+            >
+              ▶
+            </div>
+          </div>
+          <div class="featured-info">
+            <span class="featured-tag">✨ Nổi bật tuần này</span>
+            <div class="featured-title">
+              Khám phá vũ trụ bao la — Hành trình đến những vì sao xa xôi nhất
+            </div>
+            <div class="featured-desc">
+              Một chuyến du hành ảo đưa bạn qua các thiên hà, lỗ đen, và những
+              bí ẩn chưa được giải mã của vũ trụ. Kết hợp hình ảnh thực từ kính
+              viễn vọng James Webb.
+            </div>
+            <div class="featured-footer">
+              <div class="featured-uploader">
+                <div class="featured-uploader-avatar">KV</div>
+                <div>
+                  <div class="featured-uploader-name">KhoaHoc Vietnam</div>
+                  <div class="featured-uploader-subs">328K người theo dõi</div>
+                </div>
+              </div>
+              <div class="featured-stats">
+                <div class="fstat">👁 2.4M lượt xem</div>
+                <div class="fstat">❤️ 98K thích</div>
+                <div class="fstat">🕒 42:17</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIDEO GRID -->
+        <div class="section-header">
+          <div class="section-title">🔥 Video thịnh hành</div>
+          <a href="#" class="section-link">Xem tất cả →</a>
+        </div>
+
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter(this)">
+            Tất cả
+          </button>
+          <button class="filter-tab" onclick="setFilter(this)">Hôm nay</button>
+          <button class="filter-tab" onclick="setFilter(this)">Tuần này</button>
+          <button class="filter-tab" onclick="setFilter(this)">
+            Tháng này
+          </button>
+          <button class="filter-tab" onclick="setFilter(this)">🎬 Phim</button>
+          <button class="filter-tab" onclick="setFilter(this)">
+            🎮 Gaming
+          </button>
+          <button class="filter-tab" onclick="setFilter(this)">🎵 Nhạc</button>
+          <button class="filter-tab" onclick="setFilter(this)">
+            📚 Học tập
+          </button>
+        </div>
+
+        <div class="video-grid" id="videoGrid"></div>
+
+        <!-- RECENTLY UPLOADED -->
+        <div class="section-header">
+          <div class="section-title">🕐 Mới tải lên gần đây</div>
+          <a href="#" class="section-link">Quản lý →</a>
+        </div>
+        <div class="video-grid" id="recentGrid"></div>
+      </main>
+    </div>
+
+    <!-- UPLOAD MODAL -->
+    <div
+      class="modal-overlay"
+      id="modalOverlay"
+      onclick="closeModalOutside(event)"
+    >
+      <div class="modal">
+        <div class="modal-title">📤 Thông tin video</div>
+        <div class="form-group">
+          <label class="form-label">Tiêu đề video *</label>
+          <input
+            class="form-input"
+            type="text"
+            placeholder="Nhập tiêu đề hấp dẫn..."
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mô tả</label>
+          <textarea
+            class="form-textarea"
+            placeholder="Mô tả nội dung video, từ khóa tìm kiếm..."
+          ></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Danh mục</label>
+            <select class="form-select form-input">
+              <option>🎬 Phim & TV</option>
+              <option>🎮 Gaming</option>
+              <option>🎵 Âm nhạc</option>
+              <option>📚 Giáo dục</option>
+              <option>🏋️ Thể thao</option>
+              <option>🍳 Ẩm thực</option>
+              <option>✈️ Du lịch</option>
+              <option>💻 Công nghệ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quyền riêng tư</label>
+            <select class="form-select form-input">
+              <option>🌐 Công khai</option>
+              <option>🔗 Chỉ có link</option>
+              <option>🔒 Riêng tư</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Thẻ (cách nhau bằng dấu phẩy)</label>
+          <input
+            class="form-input"
+            type="text"
+            placeholder="vd: công nghệ, tutorial, review..."
+          />
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+          <button class="btn-submit" onclick="submitUpload()">
+            ⬆ Xuất bản video
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+      // ---- DATA ----
+      const videos = [
+        {
+          emoji: "🎮",
+          title: "Top 10 game indie hay nhất 2024 không thể bỏ lỡ",
+          uploader: "GameVerse",
+          avatar: "GV",
+          color: "linear-gradient(135deg,#ff6b35,#f7c59f)",
+          duration: "18:42",
+          views: "1.2M",
+          likes: "45K",
+          quality: "4K",
+          time: "3 giờ trước",
+        },
+        {
+          emoji: "🍜",
+          title: "Bún bò Huế chuẩn vị miền Trung — Công thức gia truyền 50 năm",
+          uploader: "Ẩm Mực Studio",
+          avatar: "AM",
+          color: "linear-gradient(135deg,#06d6a0,#118ab2)",
+          duration: "24:15",
+          views: "876K",
+          likes: "32K",
+          quality: "HD",
+          time: "5 giờ trước",
+        },
+        {
+          emoji: "✈️",
+          title: "Hà Nội đẹp như mơ — Vlog du lịch 4K siêu thực",
+          uploader: "Du Lịch Khắp Nơi",
+          avatar: "DL",
+          color: "linear-gradient(135deg,#ef233c,#b5179e)",
+          duration: "31:07",
+          views: "2.1M",
+          likes: "91K",
+          quality: "4K",
+          time: "8 giờ trước",
+        },
+        {
+          emoji: "💻",
+          title: "Học lập trình Python từ 0 — Khóa học miễn phí 2024",
+          uploader: "TechNow VN",
+          avatar: "TN",
+          color: "linear-gradient(135deg,#7b5ef8,#e8ff47)",
+          duration: "1:24:33",
+          views: "543K",
+          likes: "28K",
+          quality: "HD",
+          time: "1 ngày trước",
+        },
+        {
+          emoji: "🎵",
+          title: "Lofi Hip Hop Mix — Học bài & Thư giãn 24/7 | Nhạc tập trung",
+          uploader: "LoFi Sounds",
+          avatar: "LS",
+          color: "linear-gradient(135deg,#f72585,#7209b7)",
+          duration: "3:00:00",
+          views: "3.5M",
+          likes: "120K",
+          quality: "HD",
+          time: "2 ngày trước",
+        },
+        {
+          emoji: "🏋️",
+          title:
+            "Workout 30 phút mỗi ngày — Giảm 5kg trong 1 tháng không cần gym",
+          uploader: "FitLife VN",
+          avatar: "FL",
+          color: "linear-gradient(135deg,#4cc9f0,#4361ee)",
+          duration: "33:21",
+          views: "671K",
+          likes: "41K",
+          quality: "4K",
+          time: "2 ngày trước",
+        },
+      ];
+
+      const recentVideos = [
+        {
+          emoji: "🌸",
+          title: "Mùa hoa anh đào Nhật Bản 2024 — 4K Timelapse",
+          uploader: "Nature World",
+          avatar: "NW",
+          color: "linear-gradient(135deg,#ffb3c1,#ff4d6d)",
+          duration: "08:30",
+          views: "12K",
+          likes: "890",
+          quality: "4K",
+          time: "30 phút trước",
+        },
+        {
+          emoji: "📱",
+          title: "Review Samsung Galaxy S25 Ultra — Siêu phẩm hay thất vọng?",
+          uploader: "TechNow VN",
+          avatar: "TN",
+          color: "linear-gradient(135deg,#7b5ef8,#e8ff47)",
+          duration: "22:05",
+          views: "8.4K",
+          likes: "412",
+          quality: "HD",
+          time: "1 giờ trước",
+        },
+        {
+          emoji: "🎨",
+          title: "Vẽ chân dung bằng Procreate — Từ A đến Z cho người mới",
+          uploader: "Art Studio",
+          avatar: "AS",
+          color: "linear-gradient(135deg,#ff9a3c,#ff6b6b)",
+          duration: "45:18",
+          views: "3.2K",
+          likes: "245",
+          quality: "HD",
+          time: "2 giờ trước",
+        },
+      ];
+
+      function renderGrid(data, containerId) {
+        const grid = document.getElementById(containerId);
+        grid.innerHTML = "";
+        data.forEach((v, i) => {
+          const delay = i * 0.07;
+          grid.innerHTML += `
+        <div class="video-card" style="animation-delay:${delay}s" onclick="showToast('Đang phát: ${v.title.substring(0, 30)}...','success')">
+          <div class="video-thumb">
+            <div class="video-thumb-inner" style="background:linear-gradient(135deg,#0d0f18,#1a1d2e)">
+              ${v.emoji}
+            </div>
+            <div class="thumb-overlay">
+              <div class="play-btn">▶</div>
+            </div>
+            <div class="video-duration">${v.duration}</div>
+            <div class="video-quality-badge">${v.quality}</div>
+          </div>
+          <div class="video-meta">
+            <div class="video-title">${v.title}</div>
+            <div class="video-info">
+              <div class="video-uploader">
+                <div class="uploader-avatar" style="background:${v.color}">${v.avatar}</div>
+                <span class="uploader-name">${v.uploader}</span>
+              </div>
+              <div class="video-stats">
+                <div class="video-views">👁 ${v.views}</div>
+                <div>${v.time}</div>
+              </div>
+            </div>
+          </div>
+          <div class="video-actions">
+            <button class="vid-action-btn" onclick="event.stopPropagation();showToast('Đã thêm vào yêu thích ❤️','success')">❤️ ${v.likes}</button>
+            <button class="vid-action-btn" onclick="event.stopPropagation();showToast('Đã sao chép link!','success')">🔗 Chia sẻ</button>
+            <button class="vid-action-btn" onclick="event.stopPropagation();showToast('Đã lưu vào playlist','success')">📋 Lưu</button>
+          </div>
+        </div>`;
+        });
+      }
+
+      renderGrid(videos, "videoGrid");
+      renderGrid(recentVideos, "recentGrid");
+
+      // ---- COUNTERS ----
+      function animateCounter(el, target, suffix = "") {
+        let cur = 0;
+        const step = Math.ceil(target / 60);
+        const timer = setInterval(() => {
+          cur = Math.min(cur + step, target);
+          el.textContent = cur.toLocaleString("vi-VN") + suffix;
+          if (cur >= target) clearInterval(timer);
+        }, 25);
+      }
+      setTimeout(() => {
+        animateCounter(document.getElementById("counter1"), 48210);
+        animateCounter(document.getElementById("counter2"), 12500);
+        animateCounter(document.getElementById("counter3"), 3800000);
+      }, 500);
+
+      // ---- UPLOAD ----
+      function handleDragOver(e) {
+        e.preventDefault();
+        document.getElementById("dropzone").classList.add("drag-over");
+      }
+      function handleDragLeave(e) {
+        document.getElementById("dropzone").classList.remove("drag-over");
+      }
+      function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById("dropzone").classList.remove("drag-over");
+        handleFiles(e.dataTransfer.files);
+      }
+
+      function handleFiles(files) {
+        const list = document.getElementById("uploadList");
+        Array.from(files).forEach((file) => {
+          const id = "upload_" + Date.now() + Math.random();
+          const size = (file.size / 1024 / 1024).toFixed(1);
+          const el = document.createElement("div");
+          el.className = "upload-item";
+          el.id = id;
+          el.innerHTML = `
+        <div class="upload-item-icon">🎬</div>
+        <div class="upload-item-info">
+          <div class="upload-item-name">${file.name}</div>
+          <div class="upload-item-size">${size} MB</div>
+          <div class="upload-item-status status-uploading">⏳ Đang tải lên...</div>
+          <div class="progress-bar-wrap"><div class="progress-bar" id="bar_${id}" style="width:0%"></div></div>
+        </div>`;
+          list.appendChild(el);
+          simulateUpload(id, file.name);
+        });
+        openModal();
+      }
+
+      function simulateUpload(id, name) {
+        let pct = 0;
+        const bar = document.getElementById("bar_" + id);
+        const statusEl = document.querySelector(`#${id} .upload-item-status`);
+        const timer = setInterval(() => {
+          pct += Math.random() * 8 + 2;
+          if (pct >= 100) {
+            pct = 100;
+            clearInterval(timer);
+            if (bar) bar.style.width = "100%";
+            if (statusEl) {
+              statusEl.textContent = "✅ Tải lên hoàn tất!";
+              statusEl.className = "upload-item-status status-done";
+            }
+            showToast(
+              `"${name.substring(0, 25)}..." đã tải lên thành công!`,
+              "success",
+            );
+          } else {
+            if (bar) bar.style.width = pct + "%";
+            if (statusEl)
+              statusEl.textContent = `⏳ Đang tải lên... ${Math.round(pct)}%`;
+          }
+        }, 200);
+      }
+
+      // ---- MODAL ----
+      function openModal() {
+        document.getElementById("modalOverlay").classList.add("open");
+      }
+      function closeModal() {
+        document.getElementById("modalOverlay").classList.remove("open");
+      }
+      function closeModalOutside(e) {
+        if (e.target === document.getElementById("modalOverlay")) closeModal();
+      }
+      function submitUpload() {
+        closeModal();
+        showToast("🎉 Video đã được xuất bản thành công!", "success");
+      }
+
+      // ---- TOAST ----
+      function showToast(msg, type = "success") {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `<span class="toast-icon">${type === "success" ? "✅" : "❌"}</span><span>${msg}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateX(20px)";
+          toast.style.transition = ".3s";
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      // ---- FILTERS ----
+      function setFilter(btn) {
+        document
+          .querySelectorAll(".filter-tab")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        showToast(`Lọc: ${btn.textContent}`, "success");
+      }
+      function filterByTag(el) {
+        showToast(`Tìm kiếm theo thẻ: ${el.textContent}`, "success");
+      }
+      function doSearch() {
+        const q = document.getElementById("searchInput").value;
+        if (q) showToast(`Đang tìm kiếm: "${q}"`, "success");
+      }
+      document
+        .getElementById("searchInput")
+        .addEventListener("keypress", (e) => {
+          if (e.key === "Enter") doSearch();
+        });
+
+      function scrollToContent() {
+        document
+          .getElementById("content")
+          .scrollIntoView({ behavior: "smooth" });
+      }
+    </script>
+  </body>
+</html>
